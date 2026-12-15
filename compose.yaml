@@ -1,0 +1,85 @@
+name: rumo
+
+x-database-env: &database-env
+  DB_DATABASE_HOST: db
+  DB_DATABASE_PORT: 5432
+  DB_DATABASE_DATABASE: ${POSTGRES_DB:-rumo}
+
+x-backend: &backend-image
+  image: rumo-backend:local
+  build:
+    context: ./backend
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rumo}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+      RUMO_OWNER_PASSWORD: ${DB_MIGRATION_PASSWORD:?Defina DB_MIGRATION_PASSWORD no .env}
+      RUMO_APP_PASSWORD: ${DB_DATABASE_PASSWORD:?Defina DB_DATABASE_PASSWORD no .env}
+    volumes:
+      - ./docker-data/postgres:/var/lib/postgresql/data
+      - ./docker/db/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    logging: *logging
+
+  migration:
+    <<: *backend-image
+    command: ["node", "dist/database/deploy.js"]
+    restart: "no"
+    environment:
+      <<: *database-env
+      DB_MIGRATION_USERNAME: rumo_owner
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?Defina DB_MIGRATION_PASSWORD no .env}
+      SEED_ADMIN_NOME: ${SEED_ADMIN_NOME:-Administrador}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:?Defina SEED_ADMIN_EMAIL no .env}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Defina SEED_ADMIN_PASSWORD no .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  backend:
+    <<: *backend-image
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *database-env
+      DB_DATABASE_USERNAME: rumo_app
+      DB_DATABASE_PASSWORD: ${DB_DATABASE_PASSWORD:?Defina DB_DATABASE_PASSWORD no .env}
+      DB_DATABASE_SYNCHRONIZE: "false"
+      NODE_ENV: production
+      PORT: 3000
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env}
+      JWT_TOKEN_AUDIENCE: ${JWT_TOKEN_AUDIENCE:-rumo-app}
+      JWT_TOKEN_ISSUER: ${JWT_TOKEN_ISSUER:-rumo-api}
+      JWT_ACCESS_TOKEN_TTL: ${JWT_ACCESS_TOKEN_TTL:-900}
+      JWT_REFRESH_TOKEN_TTL: ${JWT_REFRESH_TOKEN_TTL:-2592000}
+      FINANCEIRO_TIMEZONE: ${FINANCEIRO_TIMEZONE:-America/Sao_Paulo}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *logging
