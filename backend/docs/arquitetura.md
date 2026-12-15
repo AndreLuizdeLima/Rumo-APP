@@ -12,7 +12,7 @@ src/
   health.controller.ts         GET /health → SELECT 1
   config/                      registerAs: app, database, financeiro
   core/
-    auth/                      cadastro, login, refresh rotativo, logout; Sessao; guards; hashing
+    auth/                      cadastro, login, refresh stateless; guards; hashing
     users/                     /usuarios/me (perfil, senha, exclusão LGPD)
     carteiras/                 Carteira, MembroCarteira, CarteiraGuard, contexto CLS,
                                CarteiraTransacaoService (único acesso às tabelas financeiras)
@@ -25,7 +25,7 @@ src/
       contas/ categorias/ transacoes/   controllers + módulos
       resumo/                  resumo.sql.ts + resumo.calculos.ts + service
       sincronizacao/           GET /sincronizacao
-    admin/                     painel: usuários, sessões, métricas, auditoria
+    admin/                     painel: usuários, métricas, auditoria
   shared/                      paginação, decorators (@UsuarioAtual, @CarteiraAtual, @Roles,
                                @FinanceiroController), helpers HTTP e de erro de banco
   database/                    entidades.ts, data-source.ts, deploy.ts, migrations/
@@ -36,7 +36,7 @@ Regras:
 - Não há camada de repository própria. Fora do financeiro usam-se os repositories do
   TypeORM; no financeiro, só o `EntityManager` recebido do `CarteiraTransacaoService`.
 - Um domínio não usa repositories de outro: a integração passa por serviços exportados
-  (ex.: o admin usa `UsersService` e `SessoesService`).
+  (ex.: o admin usa `UsersService`).
 - `User` **não** tem relações inversas com entidades financeiras (diferente do Fluxo).
 - Configuração sempre via `registerAs` + `ConfigModule`.
 - `JwtModule` e `CarteirasModule` são globais, para que `JwtAuthGuard` e `CarteiraGuard`
@@ -76,7 +76,7 @@ Os dados financeiros pertencem a uma **carteira**. No cadastro, cada usuário ga
     (em `auditoria_admin`, só `SELECT/INSERT`).
 - FKs compostas (`carteiraId`, `contaId`) → (`carteiraId`, `id`) garantem que uma
   transação nunca referencie conta/categoria de outra carteira.
-- Sem RLS (acesso controlado na aplicação): `user`, `sessao`, `carteira`,
+- Sem RLS (acesso controlado na aplicação): `user`, `carteira`,
   `membro_carteira`, `auditoria_admin`.
 - Exclusão de carteira apaga os dados financeiros por `ON DELETE CASCADE` (ações de
   integridade referencial não passam pela RLS).
@@ -134,10 +134,12 @@ função devolve **apenas contagens**, nunca valores monetários.
 ## Autenticação
 
 - Access token (15 min) e refresh token (30 dias), com o payload `sub`, `email`,
-  `tokenType`, `papel` e `sid`. O `sid` também vai no access, para o logout e a troca de
-  senha saberem qual é a sessão atual.
-- Refresh **rotativo** com `Sessao` no banco (hash SHA-256 do token). Se um refresh de
-  uma sessão já revogada for reutilizado, todas as sessões do usuário são revogadas.
+  `tokenType` e `papel`.
+- Refresh **stateless**, como no Fluxo: `POST /auth/refresh` valida o JWT, confere se o
+  usuário existe e está ativo e devolve só um novo access token. Não há tabela de
+  sessões, logout no servidor nem revogação: o logout é o app descartar os tokens, e um
+  usuário desativado perde o acesso quando o access token expira.
+  Se o sistema escalar, a revisão natural é voltar a ter sessões no banco.
 - Rate limit (`@nestjs/throttler`) em cadastro, login e refresh (`AUTH_RATE_LIMIT` por
   `AUTH_RATE_TTL_MS`).
 

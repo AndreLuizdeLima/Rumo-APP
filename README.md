@@ -17,13 +17,13 @@ O backend é feito em NestJS e PostgreSQL e segue a estrutura do Fluxo. Os dados
 
 ## Funcionalidades implementadas
 
-- [x] Cadastro, login com JWT, refresh token e logout.
+- [x] Cadastro e login com JWT e refresh token.
 - [x] Perfil do usuário, troca de senha e exclusão da conta.
 - [x] Carteiras com isolamento dos dados financeiros.
 - [x] Contas, categorias e transações.
 - [x] Saldos e resumo financeiro.
 - [x] Sincronização de dados.
-- [x] Painel administrativo com usuários, sessões e métricas.
+- [x] Painel administrativo com usuários e métricas.
 
 ## Organização do projeto
 
