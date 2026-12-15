@@ -10,17 +10,8 @@ export class DadosIniciais1797300000001 implements MigrationInterface {
     const nome = process.env.SEED_ADMIN_NOME?.trim() || 'Administrador';
     const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
     const password = process.env.SEED_ADMIN_PASSWORD;
-    if (
-      nome.length > 100 ||
-      !email ||
-      !isEmail(email) ||
-      !password ||
-      password.length < 12 ||
-      Buffer.byteLength(password, 'utf8') > 72
-    ) {
-      throw new Error(
-        'Defina nome válido, e-mail válido e senha inicial com pelo menos 12 caracteres e no máximo 72 bytes.',
-      );
+    if (nome.length > 100 || !email || !isEmail(email) || !password) {
+      throw new Error('Defina nome válido, e-mail válido e senha inicial.');
     }
     await queryRunner.query(
       `INSERT INTO "user" ("nome", "email", "passwordHash", "papel", "isActive") VALUES ($1, $2, $3, 'ADMIN', true)`,
