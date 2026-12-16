@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/rumo-app-white-full.png" alt="Rumo" width="360" />
+  <img src="assets/romo-app-white-full-new.png" alt="Rumo" width="360" />
 </p>
 
 # Rumo — Finanças Pessoais
