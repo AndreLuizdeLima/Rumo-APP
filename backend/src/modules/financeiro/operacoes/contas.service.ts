@@ -42,6 +42,8 @@ export class ContasService {
   criar(dto: CriarContaDto): Promise<ResultadoCriacao<Conta>> {
     const conteudo: Partial<Conta> = {
       nome: dto.nome.trim(),
+      bancoCodigo: dto.bancoCodigo ?? null,
+      bancoNome: dto.bancoNome?.trim() || null,
       tipo: dto.tipo,
       cor: dto.cor ?? null,
       icone: dto.icone ?? null,

@@ -34,6 +34,15 @@ export class CriarContaDto extends CriacaoBaseDto {
   @IsBoolean()
   incluirNoSaldoTotal?: boolean;
 
+  @IsOptional()
+  @Matches(/^\d{3}$/, { message: 'Código do banco deve ter 3 dígitos.' })
+  bancoCodigo?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  bancoNome?: string | null;
+
   /** Gera uma transação SALDO_INICIAL quando maior que zero. */
   @IsOptional()
   @Matches(REGEX_DINHEIRO, { message: 'saldoInicial inválido.' })

@@ -1,7 +1,7 @@
 import {
   Injectable,
+  ForbiddenException,
   NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -52,10 +52,19 @@ export class UsersService {
    * todos os dados financeiros (cascade), e o próprio usuário.
    */
   async excluirConta(usuarioId: string, senha: string): Promise<void> {
-    await this.conferirSenha(usuarioId, senha);
     await this.dataSource.transaction(async (manager) => {
+      const users = manager.getRepository(User);
+      const user = await users
+        .createQueryBuilder('u')
+        .addSelect('u.passwordHash')
+        .where({ id: usuarioId, isActive: true })
+        .setLock('pessimistic_write')
+        .getOne();
+      await this.validarSenha(user, senha);
       await this.carteiras.excluirCarteirasExclusivas(manager, usuarioId);
-      await manager.delete(User, usuarioId);
+      const exclusao = await users.delete(usuarioId);
+      if (exclusao.affected !== 1)
+        throw new NotFoundException('Usuário não encontrado.');
     });
   }
 
@@ -116,8 +125,13 @@ export class UsersService {
       .addSelect('u.passwordHash')
       .where({ id: usuarioId })
       .getOne();
-    if (!user || !(await this.hashing.compare(senha, user.passwordHash)))
-      throw new UnauthorizedException('Senha incorreta.');
+    await this.validarSenha(user, senha);
+  }
+
+  private async validarSenha(user: User | null, senha: string) {
+    if (!user) throw new NotFoundException('Usuário não encontrado.');
+    if (!(await this.hashing.compare(senha, user.passwordHash)))
+      throw new ForbiddenException('Senha incorreta.');
   }
 }
 

@@ -6,7 +6,9 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
+import { DataSource } from 'typeorm';
 import { CarteiraContexto } from '@/core/carteiras/carteira-contexto';
+import { User } from '@/core/users/entities/user.entity';
 import { TokenPayLoadDto } from '../dto/token-payload.dto';
 
 export type AuthenticatedRequest = Request & {
@@ -18,6 +20,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly contexto: CarteiraContexto,
+    private readonly dataSource: DataSource,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -37,6 +40,11 @@ export class JwtAuthGuard implements CanActivate {
     if (payload.tokenType !== 'access') {
       throw new UnauthorizedException('Token de acesso inválido.');
     }
+    const ativo = await this.dataSource.getRepository(User).existsBy({
+      id: payload.sub,
+      isActive: true,
+    });
+    if (!ativo) throw new UnauthorizedException('Sessão inválida.');
 
     request.user = payload;
     this.contexto.definirUsuario(payload.sub);
