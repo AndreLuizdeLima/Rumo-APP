@@ -6,11 +6,11 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUUID,
+  Equals,
+  ValidateIf,
   Matches,
   MaxLength,
   Min,
-  ValidateIf,
 } from 'class-validator';
 import { TipoCategoria } from '../financeiro.enums';
 import { REGEX_COR } from '../financeiro.utils';
@@ -34,9 +34,11 @@ export class CriarCategoriaDto extends CriacaoBaseDto {
   @MaxLength(50)
   icone?: string;
 
-  @IsOptional()
-  @IsUUID()
-  categoriaPaiId?: string;
+  @ValidateIf((obj: object) =>
+    Object.prototype.hasOwnProperty.call(obj, 'categoriaPaiId'),
+  )
+  @Equals(undefined, { message: 'Tipos não aceitam subtipos.' })
+  categoriaPaiId?: never;
 
   @IsOptional()
   @IsInt()
@@ -44,14 +46,15 @@ export class CriarCategoriaDto extends CriacaoBaseDto {
   ordem?: number;
 }
 
-/** O tipo não muda depois de criada. `categoriaPaiId: null` torna a categoria raiz. */
+/** O sentido não muda e novos subtipos não são permitidos. */
 export class AtualizarCategoriaDto extends PartialType(
   OmitType(CriarCategoriaDto, ['id', 'tipo', 'categoriaPaiId'] as const),
 ) {
-  @IsOptional()
-  @ValidateIf((_, valor) => valor !== null)
-  @IsUUID()
-  categoriaPaiId?: string | null;
+  @ValidateIf((obj: object) =>
+    Object.prototype.hasOwnProperty.call(obj, 'categoriaPaiId'),
+  )
+  @Equals(undefined, { message: 'Tipos não aceitam subtipos.' })
+  categoriaPaiId?: never;
 
   @IsOptional()
   @IsBoolean()

@@ -28,6 +28,7 @@ O backend é feito em NestJS e PostgreSQL e segue a estrutura do Fluxo. Os dados
 ## Organização do projeto
 
 - [`backend/`](backend/): API NestJS, persistência com TypeORM, autenticação e regras financeiras. A arquitetura está descrita em [`backend/docs/arquitetura.md`](backend/docs/arquitetura.md).
+- [`app/`](app/): código do aplicativo Flutter Android/iOS em MVVM; preparação e execução em [`app/README.md`](app/README.md). Ainda sem testes ou validação de funcionamento.
 - [`admin/`](admin/): painel administrativo web (React + Vite). Veja [`admin/README.md`](admin/README.md).
 - [`deploy/`](deploy/): implantação com Docker Compose.
 - [`assets/`](assets/): identidade visual do projeto.

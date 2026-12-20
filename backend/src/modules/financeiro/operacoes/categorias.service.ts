@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -11,7 +10,6 @@ import { CarteiraTransacaoService } from '@/core/carteiras/carteira-transacao.se
 import { AtualizarCategoriaDto, CriarCategoriaDto } from './dto/categoria.dto';
 import { Categoria } from './entities/categoria.entity';
 import { Transacao } from './entities/transacao.entity';
-import { TipoCategoria } from './financeiro.enums';
 import {
   alteradoDepois,
   conflitoDeEdicao,
@@ -43,14 +41,12 @@ export class CategoriasService {
       tipo: dto.tipo,
       cor: dto.cor ?? null,
       icone: dto.icone ?? null,
-      categoriaPaiId: dto.categoriaPaiId ?? null,
+      categoriaPaiId: null,
       ordem: dto.ordem ?? 0,
     };
     return traduzirConflito(() =>
       this.carteira.executar((m) =>
         criarIdempotente(m, Categoria, dto.id, conteudo, async () => {
-          if (conteudo.categoriaPaiId)
-            await this.validarPai(m, conteudo.categoriaPaiId, dto.tipo);
           return this.inserir(m, { id: dto.id, ...conteudo });
         }),
       ),
@@ -81,17 +77,6 @@ export class CategoriasService {
       const categoria = await this.obter(m, id, true);
       if (alteradoDepois(categoria.atualizadoEm, ifUnmodifiedSince))
         throw conflitoDeEdicao(categoria);
-      if (dto.categoriaPaiId) {
-        if (dto.categoriaPaiId === id)
-          throw new BadRequestException(
-            'Uma categoria não pode ser pai de si mesma.',
-          );
-        await this.validarPai(m, dto.categoriaPaiId, categoria.tipo);
-        if (await m.existsBy(Categoria, { categoriaPaiId: id }))
-          throw new BadRequestException(
-            'Categoria com subcategorias não pode virar subcategoria (máximo 2 níveis).',
-          );
-      }
       await m.update(Categoria, id, {
         ...dto,
         ...(dto.nome !== undefined ? { nome: dto.nome.trim() } : {}),
@@ -114,29 +99,6 @@ export class CategoriasService {
         );
       await m.softDelete(Categoria, id);
     });
-  }
-
-  /** O pai deve ser raiz (máximo 2 níveis), ativo e do mesmo tipo. */
-  private async validarPai(
-    m: EntityManager,
-    paiId: string,
-    tipo: TipoCategoria,
-  ): Promise<void> {
-    const pai = await m.findOne(Categoria, {
-      where: { id: paiId },
-      lock: { mode: 'pessimistic_read' },
-    });
-    if (!pai) throw new BadRequestException('Categoria pai não encontrada.');
-    if (pai.arquivada)
-      throw new BadRequestException('Categoria pai arquivada.');
-    if (pai.categoriaPaiId)
-      throw new BadRequestException(
-        'Subcategorias podem ter no máximo 2 níveis.',
-      );
-    if (pai.tipo !== tipo)
-      throw new BadRequestException(
-        'A subcategoria deve ter o mesmo tipo da categoria pai.',
-      );
   }
 
   private async obter(m: EntityManager, id: string, lock = false) {
