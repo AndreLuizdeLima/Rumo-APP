@@ -26,7 +26,7 @@ export class ImplantacaoInicial1797300000000 implements MigrationInterface {
     )) as { existe: boolean }[];
     if (!existe)
       throw new Error(
-        'Crie os roles rumo_owner e rumo_app antes de implantar (veja docker/db/init-roles.sh).',
+        'Crie os roles rumo_owner e rumo_app antes de implantar (npm run deploy:roles ou o serviço roles do compose).',
       );
 
     // ---------- identidade e carteiras (sem RLS) ----------

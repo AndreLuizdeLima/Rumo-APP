@@ -168,10 +168,13 @@ função devolve **apenas contagens**, nunca valores monetários.
 
 ## Implantação
 
-- `compose.yaml` (raiz): `db` (cria `rumo_owner`/`rumo_app` via
-  `docker/db/init-roles.sh` na primeira inicialização), `migration` (como `rumo_owner`,
-  `dist/database/deploy.js`, transação `all`) e `backend` (como `rumo_app`, saudável em
-  `/health`, porta só em `127.0.0.1`).
+- Local, sem Docker: `npm run deploy:roles` (uma vez, com o superusuário), `npm run
+  deploy:database` e `npm run start:dev`, lendo `backend/.env`.
+- Deploy: `compose.yaml` com `.env.deploy` (veja `deploy/README.md`). O Postgres não faz
+  parte do compose: roda na infra, na rede Docker externa `DB_NETWORK`. Serviços: `roles`
+  (profile `primeiro-deploy`, `dist/database/roles.js`, idempotente), `migration` (como
+  `rumo_owner`, `dist/database/deploy.js`, transação `all`), `backend` (como `rumo_app`,
+  saudável em `/health`, porta só em `127.0.0.1`) e `admin` (nginx, repassa `/api`).
 - Migrations: `ImplantacaoInicial` (tabelas, constraints, índices, RLS, função de
   métricas, grants) e `DadosIniciais` (primeiro admin via `SEED_ADMIN_*`).
 - Fora do escopo por ora: orçamentos, metas e testes e2e.

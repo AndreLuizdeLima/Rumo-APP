@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { ENTIDADES } from './entidades';
+import { obrigatoria } from '@/config/env';
 
 /**
  * DataSource das migrations. Conecta como o dono das tabelas (rumo_owner);
@@ -9,7 +10,7 @@ import { ENTIDADES } from './entidades';
  */
 export default new DataSource({
   type: 'postgres',
-  host: process.env.DB_DATABASE_HOST ?? 'db',
+  host: obrigatoria('DB_DATABASE_HOST'),
   port: Number(process.env.DB_DATABASE_PORT ?? 5432),
   username: process.env.DB_MIGRATION_USERNAME,
   password: process.env.DB_MIGRATION_PASSWORD,
