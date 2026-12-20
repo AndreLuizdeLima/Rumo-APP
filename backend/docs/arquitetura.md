@@ -106,7 +106,7 @@ função devolve **apenas contagens**, nunca valores monetários.
 - Saldo não é coluna: é calculado das transações não excluídas (`saldos.calculos.ts`).
 - `saldoInicial > 0` na criação da conta gera uma transação `SALDO_INICIAL`.
 - Conta ou categoria com transações só pode ser arquivada (DELETE → 409).
-- Categorias: no máximo 2 níveis; a subcategoria tem o tipo do pai; o tipo não muda.
+- Categorias: novos cadastros e edições não aceitam `categoriaPaiId`; tipos têm um único nível e o sentido não muda. Relações antigas são preservadas, sem remodelar dados existentes.
 - Transações: check constraints por tipo (ENTRADA só destino, SAIDA só origem,
   TRANSFERENCIA origem ≠ destino e sem categoria, valor > 0); entradas e saídas `MANUAL`
   exigem categoria compatível; data até hoje. Referências são validadas com lock

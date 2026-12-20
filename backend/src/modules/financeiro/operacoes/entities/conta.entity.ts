@@ -14,6 +14,12 @@ export class Conta extends EntidadeCarteira {
   @Column({ type: 'varchar', length: 50, nullable: true })
   icone!: string | null;
 
+  @Column({ type: 'varchar', length: 3, nullable: true })
+  bancoCodigo!: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  bancoNome!: string | null;
+
   @Column({ default: true }) incluirNoSaldoTotal!: boolean;
 
   @Column({ default: false }) arquivada!: boolean;
