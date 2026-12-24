@@ -25,7 +25,7 @@ class PerfilScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Perfil')),
       body: RefreshIndicator(
-        onRefresh: vm.carregar,
+        onRefresh: vm.atualizar,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
           children: [
