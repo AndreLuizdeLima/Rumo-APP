@@ -220,7 +220,7 @@ class LancamentoFormScreen extends StatelessWidget {
                                             'Lançamento salvo.',
                                       );
                                       if (context.canPop()) {
-                                        context.pop();
+                                        context.pop(true);
                                       } else {
                                         context.go('/carteiras');
                                       }

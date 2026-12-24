@@ -65,8 +65,16 @@ Criações financeiras recebem UUID gerado antes do envio e preservado em novas 
 
 Valores monetários ficam em centavos `int`; conversões e operações usam intermediários `BigInt` para detectar limites, sem arredondamento por ponto flutuante. O limite nativo é 9.223.372.036.854.775.807 centavos, inferior ao máximo teórico do backend. Somente proporções e coordenadas visuais dos gráficos usam `double`. Datas de negócio seguem São Paulo (UTC-3).
 
-Resultados busca todas as páginas de cada um dos três meses com `limit=100`, excluindo transferências e saldos iniciais dos totais. Não há cache persistente ou modo offline.
+Resultados exclui transferências e saldos iniciais dos totais e usa lançamentos confirmados. O saldo confirmado e a variação das operações pendentes aparecem separadamente nas carteiras.
+
+### Offline no Android e iOS
+
+Entre com internet e aguarde a primeira sincronização. O SQLite guarda o perfil, as contas, os tipos e o histórico do mês atual e dos dois anteriores. A cópia local é separada por usuário, API e carteira e fica disponível ao reabrir o app com a sessão restaurada.
+
+Receitas e despesas novas, com contas e tipos existentes, podem ser gravadas offline. O app mantém a fila ao fechar e tenta sincronizá-la em primeiro plano. O botão **Sincronizar agora** permite solicitar um envio manual. A fila também mostra lançamentos rejeitados e permite ajustá-los ou descartá-los. Se o login expirar, as pendências voltam a ficar acessíveis ao autenticar o mesmo usuário.
+
+Transferências, alterações de cadastros e edição ou exclusão de lançamentos sincronizados exigem conexão.
 
 ## Fora deste código
 
-Recuperação de senha, sincronização offline, filtros de extrato, orçamento, recorrência, publicação nas lojas e configurações de assinatura de distribuição. A futura validação deve abranger dependências, compilação, contratos em uma API com a migration aplicada, navegação e comparação visual com o protótipo.
+Recuperação de senha, ampliação do escopo offline, filtros de extrato, orçamento, recorrência, publicação nas lojas e configurações de assinatura de distribuição. A futura validação deve abranger dependências, compilação, contratos em uma API com a migration aplicada, navegação e comparação visual com o protótipo.

@@ -56,7 +56,8 @@ class CampoValor extends StatelessWidget {
 
     final completo = valor.padLeft(3, '0');
     final separador = completo.length - 2;
-    final texto = '${completo.substring(0, separador)},'
+    final texto =
+        '${completo.substring(0, separador)},'
         '${completo.substring(separador)}';
     return TextEditingValue(
       text: texto,
