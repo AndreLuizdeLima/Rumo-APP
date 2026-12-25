@@ -1,0 +1,94 @@
+# Deploy do Rumo App no Coolify. O PostgreSQL é um Resource independente.
+# Provisione os roles uma única vez conforme deploy/COOLIFY.md.
+# A rede "banco" aponta para a destination Docker do PostgreSQL.
+
+x-database-env: &database-env
+  DB_DATABASE_HOST: ${DB_DATABASE_HOST:?}
+  DB_DATABASE_PORT: ${DB_DATABASE_PORT:-5432}
+  DB_DATABASE_DATABASE: ${DB_DATABASE_DATABASE:-rumo}
+
+x-backend-build: &backend-build
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  migration:
+    <<: *backend-build
+    command: ["node", "dist/database/deploy.js"]
+    restart: "no"
+    # Metadado do Coolify: a saída bem-sucedida desse job não é falha de saúde.
+    exclude_from_hc: true
+    environment:
+      <<: *database-env
+      DB_MIGRATION_USERNAME: rumo_owner
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?}
+      SEED_ADMIN_NOME: ${SEED_ADMIN_NOME:-Administrador}
+      # Necessários somente quando a migration DadosIniciais ainda não foi aplicada.
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    networks: [default, banco]
+    logging: *logging
+
+  backend:
+    <<: *backend-build
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: *database-env
+      DB_DATABASE_USERNAME: rumo_app
+      DB_DATABASE_PASSWORD: ${DB_DATABASE_PASSWORD:?}
+      DB_DATABASE_SYNCHRONIZE: "false"
+      NODE_ENV: production
+      PORT: "3000"
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_TOKEN_AUDIENCE: ${JWT_TOKEN_AUDIENCE:-rumo-app}
+      JWT_TOKEN_ISSUER: ${JWT_TOKEN_ISSUER:-rumo-api}
+      JWT_ACCESS_TOKEN_TTL: ${JWT_ACCESS_TOKEN_TTL:-900}
+      JWT_REFRESH_TOKEN_TTL: ${JWT_REFRESH_TOKEN_TTL:-2592000}
+      FINANCEIRO_TIMEZONE: ${FINANCEIRO_TIMEZONE:-America/Sao_Paulo}
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-10}
+      AUTH_RATE_TTL_MS: ${AUTH_RATE_TTL_MS:-60000}
+    expose:
+      - "3000"
+    networks: [default, banco]
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *logging
+
+  admin:
+    build:
+      context: ./admin
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks: [default]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+
+networks:
+  banco:
+    external: true
+    name: ${DB_NETWORK:-coolify}
