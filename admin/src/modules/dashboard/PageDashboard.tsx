@@ -1,4 +1,4 @@
-import { RotateCw, ShieldCheck } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDashboardViewModel } from "./view-model/useDashboardViewModel";
 import { IndicadoresView } from "./view/IndicadoresView";
